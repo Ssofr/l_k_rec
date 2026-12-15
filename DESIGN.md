@@ -24,12 +24,13 @@
 - **Ядро, блок 2** ✅ вырезать серверные PCI-NIC, чужие GPU, 60 DSI-панелей/мостов, 170+ SND_SOC чужих SoC.
 - **Ядро, блок 3** ✅ оставить всю USB-периферию: USB-Net (29), чужие Wi-Fi/BT (91+35), DVB (57), USB-гаджеты (40).
 - **Ядро, блок 4** ✅ оставить популярные ФС (btrfs/xfs/f2fs/ntfs3/iso9660/udf) + cifs/nfs.
-- **Прошивки** ⏳ предложена разбивка на группы (см. §5 п.1) — ждём выбор. Оставить группы «USB Wi-Fi/BT донглы» (~10.6 МБ) и «наше» (meson vdec + regulatory + ssv, ~0.7 МБ); остальные (~513 МБ) — кандидаты на вырез.
+- **Прошивки** ✅ РЕШЕНО: оставить все Wi-Fi/BT-прошивки (157 МБ из 524), вырезать Qualcomm/Snapdragon `qcom/`, чужие GPU/DSP/медиа (`adsp.*`, nvidia, arm/mali, powervr, vpu, video, novatek, cnm, imx, rockchip, s5p-mfc), мелочь (cirrus, awinic, edid, rtl_nic) — 367 МБ. Причина: любые USB-донглы, хабы, BT-мыши/клавиатуры должны работать. См. §5 п.1.
 - **Сетевой стек** ✅ NetworkManager (nmtui/armbian-config).
 - **zram** ✅ 50 % RAM (1 ГБ), lz4.
 - **Автообновления** ✅ выключены, обновлять вручную.
 - **Ветка ядра** ✅ current 6.18.x.
 - **Первый вход** ✅ стандартный armbian-firstlogin.
+- **Хранение и диски** ✅ поддержка SD-карт (MMC/SDIO + exfat/vfat) и CD/DVD (USB-приводы: SCSI core =y, `BLK_DEV_SR`, iso9660, udf) сохраняется. В блоке 1 режем только SCSI-контроллеры (SAS/UFS/RAID/FC), сам `CONFIG_SCSI` и `usb-storage`/`UAS` остаются.
 - **ПО (ТЗ пользователя)** ✅ Falkon; Thunar (лёгкий файловый менеджер); клиент поверх APT (предложены synaptic + gdebi); лёгкие функциональные редакторы текста; полная поддержка русского языка; штатные инструменты Armbian (armbian-config, zram, tmpfs /tmp, APT); htop; утилиты «как из коробки», без тяжёлого софта.
 - **ПО (предложение агента, на утверждение)**: см. §5 п.2.
 
@@ -43,7 +44,7 @@
 | Wi-Fi | SSV6051P, SDIO, 2.4 ГГц (внешний DKMS-драйвер, вне mainline) |
 | Прочее | HDMI, 2×USB, Ethernet 100M, IR-пульт |
 | Загрузка | вендорный 32-бит u-boot в eMMC → `/boot/u-boot.ext` (u-boot-s905) → extlinux → ядро 6.18.x arm64 + `meson-gxl-s905w-p281.dtb` |
-| Сборка | GitHub Actions, репо `Ssofr/otr` (public), `armbian/build@main`, `aml-s9xx-box` / `current` / `trixie` / minimal |
+| Сборка | GitHub Actions, репо `Ssofr/l_k_rec` (public; рабочее, `Ssofr/otr` — старая площадка), `armbian/build@main`, `aml-s9xx-box` / `current` / `trixie` / minimal |
 | Образ | Release asset `.img.xz` + `.sha` |
 
 Текущее состояние: перезапуск сборки (run `49651875374`, job `152926611277`) в работе после
@@ -169,26 +170,20 @@ PCI/SCSI-хосты — это единицы–сотни КБ, не мегаб
 5. Видеодекод.
 6. Полировка: пины, релизы, документация.
 
-## 5. Открытые вопросы (ждутся ответы)
+## 5. Прошивки — итог (решено 16.12)
 
-1. **Прошивки** `armbian-firmware` (524 МБ, 1125 файлов) — разбивка на группы:
+Исходный пакет `armbian-firmware` 26.11.6: 524 МБ, 1125 файлов. Решение: **оставить все Wi-Fi/BT-прошивки** (157 МБ, 636 файлов), **вырезать 367 МБ** (489 файлов):
+- `qcom/` — 324.6 МБ (Snapdragon SoC: adsp, gpu, venus);
+- чужие GPU/DSP/медиа — 42.4 МБ: `adsp.*`, `nvidia/`, `arm/`, `powervr/`, `vpu/`, `video/`, `novatek/`, `cnm/`, `imx/`, `rockchip/`, `s5p-mfc`;
+- мелочь: `cirrus/`, `awinic/`, `edid/`, `rtl_nic/`.
 
-| # | Группа | МБ | Что это | Решение |
-|---|---|---|---|---|
-| 1 | Qualcomm/Snapdragon `qcom/` | 324.6 | SoC Snapdragon (adsp, gpu, venus) — телефоны/ARM-ноуты | резать |
-| 2 | Intel Wi-Fi (`iwlwifi-*.ucode`, `intel/`) | 19.7 | PCIe/M.2 карты | резать |
-| 3 | Atheros `ath10k/ath11k/ath12k` | 50.3 | PCIe/SDIO модули | резать |
-| 4 | Встроенные Wi-Fi/BT чужих ТВ-боксов (`rkwifi`, `brcm`, `rtw89`, `qca`, `ap621x`, `uwe562x`, `seekwave`, `ti-connectivity`, `cypress`, `xr819`, `airoha`, `fw_bcm*`, `*.hcd`) | 55.0 | впаянные SDIO-чипы, не USB | резать |
-| 5 | `aic8800` SDIO/PCIe | 2.3 | не USB-часть | резать |
-| 6 | MediaTek не-USB (`mt7986*`, `mt7915*`, `mt818x/scp.img`, …) | 11.9 | роутерные/телефонные | резать |
-| 7 | Чужие GPU/DSP/медиа (`adsp.*` 33.6, `nvidia`, `arm/mali`, `powervr`, `vpu`, `video`, `novatek`, `cnm`, `imx`, `rockchip`, `s5p-mfc`) | 42.4 | чужие SoC | резать |
-| 8 | Мелочь (`cirrus`, `awinic`, `edid`, `rtl_nic`, `LICENSES`, `usr`) | 0.4 | — | резать (LICENSES можно оставить) |
-| 9 | **USB Wi-Fi/BT донглы**: `rtw88` 0.8, `rtlwifi` 0.8, `rtl_bt` 0.85, `rtlbt` 0.4, `RTL8192SU`, `rt2870.bin`, `aic8800/USB` 4.0, MediaTek USB (`mt7601u`, `mt7610u`, `mt7662`, `mt7921au/MT7961`, `mt7925`) 3.5 | 10.6 | донглы USB Wi-Fi/BT | **оставить** |
-| 10 | **Наше**: `meson/` (vdec) 0.55, `updates/regulatory.db*`, `ssv6051*`, `ssv6x5x*` | 0.7 | нужно обязательно | **оставить** |
+Остаётся (157 МБ): iwlwifi + intel 19.7, ath10k/11k/12k 50.3, rkwifi 18.5, brcm 13.7, mediatek 15.4,
+rtw89 7.3, aic8800 6.3, updates 6.1 (regulatory + ath11k), uwe562x/ap62xx/seekwave/qca/ti/cypress/xr819/airoha ~12,
+rtw88/rtlwifi/rtl_bt/rtlbt/RTL8192SU ~3.3, `meson/` 0.55, `ssv*` 0.12, корневые fw_bcm*/hcd/iwlwifi 20.7, LICENSES.
+Причина консервативного выбора: любые USB-донглы, хабы, BT-мыши/клавиатуры должны работать.
 
-   Итог: оставить ≈ 11 МБ, вырезать ≈ 513 МБ из 524.
-
-2. **Список ПО на утверждение** (сверх уже согласованного: icewm+pcmanfm, Xorg/xinit, falkon, mpv/ffmpeg, rclone, iw, NM, armbian-config)
+## 6. Список ПО на утверждение
+   (сверх уже согласованного: icewm+pcmanfm, Xorg/xinit, falkon, mpv/ffmpeg, rclone, iw, NM, armbian-config)
    - файловый менеджер: `thunar` + `gvfs`/`gvfs-backends` + `udisks2` (+`tumbler` превью);
    - APT-GUI: `synaptic` + `gdebi` (установка .deb);
    - редакторы: `mousepad` (простой) + `geany` (функциональный) + консольные `nano`, `vim-tiny`, `mc`;
@@ -200,5 +195,6 @@ PCI/SCSI-хосты — это единицы–сотни КБ, не мегаб
    - `xdg-user-dirs` (папки пользователя).
    Не ставим: LibreOffice, GIMP, Thunderbird и прочее тяжёлое.
 
-3. **Репозиторий/токен**: токен выдан на `Ssofr/l_k_rec` (пустой), а проект в `Ssofr/otr`.
-   Решить: добавить `Ssofr/otr` в доступ токена или перенести проект в `l_k_rec`.
+## 7. Репозиторий
+
+Решено: весь проект перенесён в **`Ssofr/l_k_rec`** (токен с RW выдан на него). `Ssofr/otr` — старая площадка, не используется.
