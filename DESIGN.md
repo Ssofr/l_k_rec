@@ -24,7 +24,14 @@
 - **Ядро, блок 2** ✅ вырезать серверные PCI-NIC, чужие GPU, 60 DSI-панелей/мостов, 170+ SND_SOC чужих SoC.
 - **Ядро, блок 3** ✅ оставить всю USB-периферию: USB-Net (29), чужие Wi-Fi/BT (91+35), DVB (57), USB-гаджеты (40).
 - **Ядро, блок 4** ✅ оставить популярные ФС (btrfs/xfs/f2fs/ntfs3/iso9660/udf) + cifs/nfs.
-- **Прошивки** ⏳ решение за пользователем (см. «Развилки»).
+- **Прошивки** ⏳ предложена разбивка на группы (см. §5 п.1) — ждём выбор. Оставить группы «USB Wi-Fi/BT донглы» (~10.6 МБ) и «наше» (meson vdec + regulatory + ssv, ~0.7 МБ); остальные (~513 МБ) — кандидаты на вырез.
+- **Сетевой стек** ✅ NetworkManager (nmtui/armbian-config).
+- **zram** ✅ 50 % RAM (1 ГБ), lz4.
+- **Автообновления** ✅ выключены, обновлять вручную.
+- **Ветка ядра** ✅ current 6.18.x.
+- **Первый вход** ✅ стандартный armbian-firstlogin.
+- **ПО (ТЗ пользователя)** ✅ Falkon; Thunar (лёгкий файловый менеджер); клиент поверх APT (предложены synaptic + gdebi); лёгкие функциональные редакторы текста; полная поддержка русского языка; штатные инструменты Armbian (armbian-config, zram, tmpfs /tmp, APT); htop; утилиты «как из коробки», без тяжёлого софта.
+- **ПО (предложение агента, на утверждение)**: см. §5 п.2.
 
 ## 1. База
 
@@ -164,11 +171,34 @@ PCI/SCSI-хосты — это единицы–сотни КБ, не мегаб
 
 ## 5. Открытые вопросы (ждутся ответы)
 
-1. **Прошивки** `armbian-firmware` = 537 МБ на SD: оставить целиком (реком.) / слим до ~5 МБ
-   (ssv6051 + meson-vdec; теряем прошивки USB-донглов, ТВ-тюнеров, части камер) / слим + прошивки популярных USB Wi-Fi/BT/DVB.
-2. **Сетевой стек**: NetworkManager (armbian default, nmtui/armbian-config; реком.) или systemd-networkd + iwd (легче, руками).
-3. **zram**: 50 % RAM (1 ГБ) + lz4 (реком.), 50 % + zstd, 60–75 %, без zram. Swap на SD — никогда.
-4. **Автообновления**: выключить, обновлять вручную (реком.) / security-only unattended-upgrades / полные автообновления.
-5. **Ветка ядра**: current 6.18.x (реком.) или edge (новее, менее стабильно).
-6. **Первый вход**: стандартный armbian-firstlogin (root/1234 → мастер: пароль, пользователь, локаль, Wi-Fi) или предзашить креды.
-7. **Доп. ПО** сверх списка (IceWM + pcmanfm, Falkon, mpv/ffmpeg, rclone, Xorg, терминал, шрифты, iw): что ещё нужно в образе или «ничего».
+1. **Прошивки** `armbian-firmware` (524 МБ, 1125 файлов) — разбивка на группы:
+
+| # | Группа | МБ | Что это | Решение |
+|---|---|---|---|---|
+| 1 | Qualcomm/Snapdragon `qcom/` | 324.6 | SoC Snapdragon (adsp, gpu, venus) — телефоны/ARM-ноуты | резать |
+| 2 | Intel Wi-Fi (`iwlwifi-*.ucode`, `intel/`) | 19.7 | PCIe/M.2 карты | резать |
+| 3 | Atheros `ath10k/ath11k/ath12k` | 50.3 | PCIe/SDIO модули | резать |
+| 4 | Встроенные Wi-Fi/BT чужих ТВ-боксов (`rkwifi`, `brcm`, `rtw89`, `qca`, `ap621x`, `uwe562x`, `seekwave`, `ti-connectivity`, `cypress`, `xr819`, `airoha`, `fw_bcm*`, `*.hcd`) | 55.0 | впаянные SDIO-чипы, не USB | резать |
+| 5 | `aic8800` SDIO/PCIe | 2.3 | не USB-часть | резать |
+| 6 | MediaTek не-USB (`mt7986*`, `mt7915*`, `mt818x/scp.img`, …) | 11.9 | роутерные/телефонные | резать |
+| 7 | Чужие GPU/DSP/медиа (`adsp.*` 33.6, `nvidia`, `arm/mali`, `powervr`, `vpu`, `video`, `novatek`, `cnm`, `imx`, `rockchip`, `s5p-mfc`) | 42.4 | чужие SoC | резать |
+| 8 | Мелочь (`cirrus`, `awinic`, `edid`, `rtl_nic`, `LICENSES`, `usr`) | 0.4 | — | резать (LICENSES можно оставить) |
+| 9 | **USB Wi-Fi/BT донглы**: `rtw88` 0.8, `rtlwifi` 0.8, `rtl_bt` 0.85, `rtlbt` 0.4, `RTL8192SU`, `rt2870.bin`, `aic8800/USB` 4.0, MediaTek USB (`mt7601u`, `mt7610u`, `mt7662`, `mt7921au/MT7961`, `mt7925`) 3.5 | 10.6 | донглы USB Wi-Fi/BT | **оставить** |
+| 10 | **Наше**: `meson/` (vdec) 0.55, `updates/regulatory.db*`, `ssv6051*`, `ssv6x5x*` | 0.7 | нужно обязательно | **оставить** |
+
+   Итог: оставить ≈ 11 МБ, вырезать ≈ 513 МБ из 524.
+
+2. **Список ПО на утверждение** (сверх уже согласованного: icewm+pcmanfm, Xorg/xinit, falkon, mpv/ffmpeg, rclone, iw, NM, armbian-config)
+   - файловый менеджер: `thunar` + `gvfs`/`gvfs-backends` + `udisks2` (+`tumbler` превью);
+   - APT-GUI: `synaptic` + `gdebi` (установка .deb);
+   - редакторы: `mousepad` (простой) + `geany` (функциональный) + консольные `nano`, `vim-tiny`, `mc`;
+   - терминал: `lxterminal`;
+   - просмотр: `gpicview` (изображения), `qpdfview` (PDF, опц.);
+   - архивы: `xarchiver` + `unzip` + `p7zip-full` + `unrar-free`;
+   - утилиты: `htop` ✅, `mc`, `ncdu`, `usbutils`, `pciutils`, `lm-sensors`, `rsync`, `curl`, `wget`, `jq`, `scrot`, `arandr` (экраны), `alsa-utils`;
+   - русский: `locales` + генерация `ru_RU.UTF-8`, `console-setup` (кириллица в консоли), `xkb-data` (раскладка ru), шрифты `fonts-dejavu-core` + `fonts-liberation2`;
+   - `xdg-user-dirs` (папки пользователя).
+   Не ставим: LibreOffice, GIMP, Thunderbird и прочее тяжёлое.
+
+3. **Репозиторий/токен**: токен выдан на `Ssofr/l_k_rec` (пустой), а проект в `Ssofr/otr`.
+   Решить: добавить `Ssofr/otr` в доступ токена или перенести проект в `l_k_rec`.
