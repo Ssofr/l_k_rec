@@ -1,6 +1,6 @@
 param([Parameter(Mandatory=$true)][string]$ImagePath)
 
-$log = "C:\Users\voklo\Desktop\Hermes\x96mini-armbian-build\flash.log"
+$log = Join-Path $PSScriptRoot 'flash.log'
 function L($m) { $line = "$(Get-Date -Format o) $m"; Write-Host $line; Add-Content -Path $log -Value $line }
 L "START image=$ImagePath"
 
