@@ -3,13 +3,11 @@
 set -e
 export DEBIAN_FRONTEND=noninteractive
 
-# The published image ships 6.18.64; the apt repo serves 6.18.67 with matching
-# headers. Install both so DKMS builds against the kernel that will actually boot.
+# Headers are baked into the image by INSTALL_HEADERS=yes in config-p281mini.conf,
+# so DKMS builds against the exact kernel this image ships (not the apt-repo one).
 apt-get update
 apt-get install -y --no-install-recommends \
   build-essential dkms \
-  linux-headers-current-meson64 \
-  linux-image-current-meson64 \
   armbian-firmware \
   icewm pcmanfm rclone iw
 rm -rf /var/lib/apt/lists/*
