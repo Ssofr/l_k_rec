@@ -1,0 +1,30 @@
+name: Build X96 Mini Armbian
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout userpatches
+        uses: actions/checkout@v4
+
+      - name: Build Armbian image
+        uses: armbian/build@main
+        with:
+          armbian_token: ${{ secrets.GITHUB_TOKEN }}
+          armbian_board: "aml-s9xx-box"
+          armbian_release: "trixie"
+          armbian_target: "build"
+          armbian_ui: "minimal"
+          armbian_kernel_branch: "current"
+          armbian_config_name: "p281mini"
+          armbian_compress: "sha,xz"
+          armbian_runner_clean: "yes"
+          armbian_release_title: "X96 Mini S905W p281 - SSV6051P WiFi"
+          armbian_release_tag: "x96mini-ssv6051p"
+          armbian_release_prerelease: "false"
