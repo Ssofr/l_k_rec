@@ -241,3 +241,27 @@ rtw88/rtlwifi/rtl_bt/rtlbt/RTL8192SU ~3.3, `meson/` 0.55, `ssv*` 0.12, корн�
    B: iio/hwmon/mfd/rtc/regulator/gpio/battery, C: fs, D: netproto, E: soc/clk/spi/i2c/serial/phy, F: прочее)
    до восстановления загрузки; зафиксировать минимально необходимый набор вырезов.
 4. После любого изменения — фиксировать результат в этом разделе.
+
+## 10. Причина чёрного экрана найдена (17.12.2026): потерянные PINCTRL/REGULATOR/CMA
+
+Проба (`Actions → Kernel config probe`, run 49887150276): defconfig-файл Armbian
+(`config/kernel/linux-meson64-current.config`, 4069 строк) — это **savedefconfig**, т.е. он
+полагается на Kconfig-defaults. Полный стоковый `.config` (olddefconfig от defconfig) содержит
+PINCTRL=y, REGULATOR=y, CMA=y, REALTEK_PHY=m и др. **Наш lean v1 был получен правкой defconfig-файла**:
+после вырезания 1891 опции olddefconfig «посыпал» зависимые группы — и вместе с мусором выпали
+`CONFIG_PINCTRL` (и `PINCTRL_MESON_GXL`), `CONFIG_REGULATOR` (+FIXED_VOLTAGE/GPIO/PWM),
+`CONFIG_CMA`/`DMA_CMA`, `REALTEK_PHY` и др. Без pinctrl/регуляторов/CMA ядро не поднимает
+дисплей/периферию → чёрный экран (в логе сборки v1 это видно: `# CONFIG_PINCTRL is not set`).
+
+**Исправление (v2):** новый `userpatches/linux-meson64-current.config` (коммит 7df99fa) построен
+от **полного стокового .config** (11581 строка из olddefconfig пробы): в нём явно прописаны все
+значения, а вырезаны ровно 1891 символ из нашего cut-листа (children отваливаются сами).
+Проба v2 (run 49887745354) подтвердила: PINCTRL=y, PINCTRL_MESON_GXL=y, REGULATOR=y,
+REGULATOR_FIXED_VOLTAGE=y, CMA=y, DMA_CMA=y, REALTEK_PHY=m, MMC_MESON_GX=y, DRM_MESON=y,
+SERIAL_MESON=y, GPIO_SYSFS=y, ZRAM=m, THERMAL=y; enabled 3996 из 6873 (сток).
+
+Заодно: в `customize-image.sh` ранее уже поправлен u-boot.ext на u-boot-s905x-s912 (см. §9),
+fdt-строка и `apt-get clean`; правка конфига `SATA_MOBILE_LPM_POLICY` больше не нужна —
+в full-конфиге int-опции не трогаются (правило применяется только к =y/=m).
+
+Дальше: пересборка образа (run после коммита 7df99fa) → заливка → toothpick.
