@@ -1,0 +1,54 @@
+name: Kernel config probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get kernel source and stock defconfig
+        run: |
+          set -e
+          mkdir -p /tmp/ks && cd /tmp/ks
+          curl -sSL -o linux.tar.xz https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.68.tar.xz
+          tar -xJf linux.tar.xz --strip-components=1
+          curl -sSL -o /tmp/stock.config https://raw.githubusercontent.com/armbian/build/v26.11.0-trunk.166/config/kernel/linux-meson64-current.config
+          wc -l /tmp/stock.config
+
+      - name: olddefconfig probe (stock defconfig vs our lean config)
+        run: |
+          set -e
+          cd /tmp/ks
+          for pair in "stock:/tmp/stock.config" "lean:$GITHUB_WORKSPACE/userpatches/linux-meson64-current.config"; do
+            name="${pair%%:*}"; cfg="${pair#*:}"
+            cp "$cfg" .config
+            make ARCH=arm64 olddefconfig > /tmp/olddef_$name.log 2>&1 || true
+            cp .config /tmp/$name.full.config
+            echo "=== $name ==="
+            echo "input lines: $(wc -l < "$cfg")"
+            echo "full config: y=$(grep -c '=y$' .config) m=$(grep -c '=m$' .config) notset=$(grep -c 'is not set' .config)"
+            for s in PINCTRL PINCTRL_MESON_GXL REGULATOR REGULATOR_FIXED_VOLTAGE CMA DMA_CMA PHYLIB REALTEK_PHY MMC_MESON_GX DRM_MESON SERIAL_MESON GPIO_SYSFS ZRAM THERMAL; do
+              echo "$s: $(grep -E "^(# )?CONFIG_${s}(=| is not set)" .config | head -1)"
+            done
+            tail -5 /tmp/olddef_$name.log || true
+          done
+
+      - name: Diffs vs stock full config
+        run: |
+          cd /tmp
+          echo "== stock.full vs lean.full: lost =="
+          comm -23 <(grep -E '^CONFIG_.*=(y|m)$' stock.full.config | sort) <(grep -E '^CONFIG_.*=(y|m)$' lean.full.config | sort) | wc -l
+          echo "== sample lost (not expected cut) =="
+          comm -23 <(grep -E '^CONFIG_.*=(y|m)$' stock.full.config | sort) <(grep -E '^CONFIG_.*=(y|m)$' lean.full.config | sort) | grep -E 'PINCTRL|REGULATOR|CMA|PHY|MMC|DRM|SERIAL|THERMAL' | head -40
+
+      - name: Upload configs
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-configs
+          path: |
+            /tmp/stock.full.config
+            /tmp/lean.full.config
