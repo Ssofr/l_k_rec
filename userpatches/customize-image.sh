@@ -83,8 +83,10 @@ if [ -f "$EXTLINUX" ]; then
 else
   echo "WARNING: $EXTLINUX missing" >&2
 fi
-if [ -f /boot/u-boot-s905 ] && [ ! -e /boot/u-boot.ext ]; then
-  cp /boot/u-boot-s905 /boot/u-boot.ext
+# S905W is GXL: the GXL chainloader u-boot-s905x-s912 must be used for u-boot.ext,
+# NOT u-boot-s905 (that one is GXBB/S905-non-X and hangs with a black screen on GXL).
+if [ -f /boot/u-boot-s905x-s912 ] && [ ! -e /boot/u-boot.ext ]; then
+  cp /boot/u-boot-s905x-s912 /boot/u-boot.ext
 fi
 
 echo "== [x96mini] SD wear: volatile journal, /tmp tmpfs"

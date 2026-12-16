@@ -14,7 +14,7 @@
 - Прошивки: `armbian-firmware` почищен от чужих SoC (Qualcomm, GPU/DSP/медиа, мелочь) — оставлены все Wi-Fi/BT.
 - SSV6051P Wi-Fi: DKMS-драйвер (собирается в образ под ядро образа), прошивка и cfg на месте,
   модуль грузится в boot (`/etc/modules-load.d/ssv6051.conf`).
-- FDT `meson-gxl-s905w-p281.dtb`, `u-boot.ext` из `u-boot-s905` (chainload вендорного u-boot).
+- FDT `meson-gxl-s905w-p281.dtb`, `u-boot.ext` из `u-boot-s905x-s912` (GXL chainload вендорного u-boot; для S905W именно s905x-s912, не s905). Первый запуск на «чистом» Android — методом toothpick (кнопка Reset в AV-разъёме при подаче питания).
 - Софт: IceWM + pcmanfm, Xorg; Falkon; Thunar + gvfs + udisks2; synaptic + gdebi;
   mousepad, geany, mc, nano, vim; lxterminal; gpicview, qpdfview; xarchiver; htop, ncdu,
   usbutils, pciutils, lm-sensors, rsync, curl, wget, jq, scrot, arandr, alsa-utils; mpv + ffmpeg;
