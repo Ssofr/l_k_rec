@@ -1,1 +1,4 @@
 ssv6051.tar.gz
+output/
+flash.log
+*.log

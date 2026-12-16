@@ -198,3 +198,22 @@ rtw88/rtlwifi/rtl_bt/rtlbt/RTL8192SU ~3.3, `meson/` 0.55, `ssv*` 0.12, корн�
 ## 7. Репозиторий
 
 Решено: весь проект перенесён в **`Ssofr/l_k_rec`** (токен с RW выдан на него). `Ssofr/otr` — старая площадка, не используется.
+
+## 8. Сборка v1 (16.12.2026) — результат
+
+- run `49676251962` (l_k_rec, commit `66de325`): success за 1 ч 01 мин (23:41 → 00:42Z).
+- Артефакт: `Armbian-unofficial_26.11.10_Aml-s9xx-box_trixie_current_6.18.68_minimal.img.xz` — 653.69 MiB (685 434 672 B),
+  sha256 `50863874dc07f403f0e8b02cf340aade40697a0bc3a8202baa06fb385c7ec269`;
+  образ 3996 MiB (rootfs 2555 MiB + boot 512 MiB), `.img` = 4 190 109 696 B.
+- Лог подтверждает: «Using kernel config provided by user [userpatches/linux-meson64-current.config]»;
+  DKMS ssv6051 собран и установлен (`/lib/modules/6.18.68-current-meson64/updates/dkms/ssv6051.ko`);
+  `customize-image.sh finished`. Встроенный config: 2106 `=y` / 1748 `=m` (сток 741 / 3287),
+  CONFIG_PCI/SATA/XEN/IIO/MFD — отсутствуют.
+- Залито на SD (serial `20240418000000`, 8 166 309 888 B): 4 190 109 696 B за 893 с (~4.7 МБ/с, картридер USB2),
+  sha256 первых и последних 32 MiB совпали; лог `output/flash.log`.
+- Исправлено на карте вручную: стоковый extlinux.conf содержит строку `  fdt ...p212.dtb` (нижний регистр),
+  старый sed дописал вторую строку `FDT ...p281.dtb`. Оставлена одна строка `  fdt ...p281.dtb`;
+  в `customize-image.sh` sed/проверка теперь регистронезависимые (применить со следующей сборки).
+- Замечания на следующий билд: (1) добавлен `apt-get clean` (в образе оставался кэш /var/cache/apt/archives);
+  (2) генератор конфига трогал int-опцию `SATA_MOBILE_LPM_POLICY=0` → безвредный warning olddefconfig (поправить:
+  заменять только `=y`/`=m`); (3) rootfs 2555 MiB > оценки tmpfs 2300 (норма).

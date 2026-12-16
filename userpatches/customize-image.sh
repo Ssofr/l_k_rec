@@ -24,6 +24,7 @@ apt-get install -y --no-install-recommends \
   xdg-user-dirs \
   armbian-config armbian-firmware
 rm -rf /var/lib/apt/lists/*
+apt-get clean
 
 echo "== [x96mini] unattended upgrades off (manual updates only)"
 apt-get purge -y unattended-upgrades >/dev/null 2>&1 || true
@@ -76,8 +77,9 @@ printf 'ssv6051\n' > /etc/modules-load.d/ssv6051.conf
 echo "== [x96mini] boot: p281 dtb + vendor u-boot chainload (u-boot.ext)"
 EXTLINUX=/boot/extlinux/extlinux.conf
 if [ -f "$EXTLINUX" ]; then
-  sed -i -E 's|^FDT[ =].*|FDT /dtb/amlogic/meson-gxl-s905w-p281.dtb|' "$EXTLINUX"
-  grep -q '^FDT ' "$EXTLINUX" || echo 'FDT /dtb/amlogic/meson-gxl-s905w-p281.dtb' >> "$EXTLINUX"
+  # the stock line is lowercase and indented ("  fdt /dtb/...p212.dtb") - match it case-insensitively
+  sed -i -E 's|^[[:space:]]*[Ff][Dd][Tt][[:space:]=].*|  fdt /dtb/amlogic/meson-gxl-s905w-p281.dtb|' "$EXTLINUX"
+  grep -qiE '^[[:space:]]*fdt[[:space:]=]' "$EXTLINUX" || echo '  fdt /dtb/amlogic/meson-gxl-s905w-p281.dtb' >> "$EXTLINUX"
 else
   echo "WARNING: $EXTLINUX missing" >&2
 fi
